@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PageNode, NodeType } from '@/types/nodes';
 import { SectionTemplate } from '@/types/templates';
 import { heroTemplates } from '@/templates/heroTemplates';
@@ -9,6 +10,7 @@ interface PropertiesPanelProps {
     selectedNode: PageNode | undefined;
     onUpdateNode: (nodeId: string, updates: Partial<PageNode>) => void;
     onSaveTemplate: (node: PageNode) => void;
+    onGenerate: (nodeId: string, prompt: string) => Promise<void>;
     customTemplates: Record<string, SectionTemplate[]>;
 }
 
@@ -16,8 +18,25 @@ export default function PropertiesPanel({
     selectedNode,
     onUpdateNode,
     onSaveTemplate,
+    onGenerate,
     customTemplates
 }: PropertiesPanelProps) {
+    const [prompt, setPrompt] = useState('');
+    const [isGenerating, setIsGenerating] = useState(false);
+
+    const handleGenerate = async () => {
+        if (!selectedNode || !prompt.trim()) return;
+
+        setIsGenerating(true);
+        try {
+            await onGenerate(selectedNode.id, prompt);
+            setPrompt(''); // Clear prompt on success
+        } catch (error) {
+            console.error('Generation failed:', error);
+        } finally {
+            setIsGenerating(false);
+        }
+    };
 
     const getAllTemplates = (type: NodeType): SectionTemplate[] => {
         const builtIn = (() => {
@@ -36,15 +55,6 @@ export default function PropertiesPanel({
 
     const handleTemplateSelect = (template: SectionTemplate) => {
         if (!selectedNode) return;
-
-        // When switching templates, we update the templateId
-        // We also clear overrides to ensure the new template's defaults are used
-        // unless it's a custom template which might rely on specific props being passed as overrides?
-        // Actually, for custom templates, we saved the overrides AS props in the template definition.
-        // So we should probably clear overrides to let the template props take over.
-        // However, our system applies overrides ON TOP of template props.
-        // If the custom template has "props", those are the BASE.
-        // So clearing overrides is correct.
 
         onUpdateNode(selectedNode.id, {
             templateId: template.id,
@@ -71,6 +81,31 @@ export default function PropertiesPanel({
                         </div>
                         <div className="mt-1 font-mono text-xs text-zinc-500">
                             {selectedNode.id}
+                        </div>
+                    </div>
+
+                    {/* AI Generation */}
+                    <div className="rounded-xl border border-zinc-800/50 bg-zinc-900/50 p-4">
+                        <div className="mb-3 flex items-center gap-2">
+                            <span className="text-lg">✨</span>
+                            <span className="text-xs font-medium uppercase tracking-wider text-zinc-100">
+                                AI Generation
+                            </span>
+                        </div>
+                        <div className="space-y-3">
+                            <textarea
+                                value={prompt}
+                                onChange={(e) => setPrompt(e.target.value)}
+                                placeholder="Describe the design..."
+                                className="w-full h-24 rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm text-zinc-200 placeholder-zinc-600 focus:border-[#73FF00] focus:outline-none focus:ring-1 focus:ring-[#73FF00]"
+                            />
+                            <button
+                                onClick={handleGenerate}
+                                disabled={isGenerating || !prompt.trim()}
+                                className="w-full rounded-lg bg-[#73FF00] px-4 py-2 text-sm font-medium text-black transition-all hover:bg-[#62d900] disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {isGenerating ? 'Generating...' : 'Generate Design'}
+                            </button>
                         </div>
                     </div>
 

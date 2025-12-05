@@ -11,6 +11,7 @@ export type NodeType = "hero" | "features" | "pricing" | "testimonials";
 export interface PageNode {
   id: string;
   type: NodeType;
+  name?: string;                   // user-defined name for the section
   templateId: string;              // refers to a template from /templates
   overrides?: Record<string, any>; // props that override template props
   animationId?: string;            // optional, will map to animation presets later

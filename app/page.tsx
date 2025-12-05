@@ -1,12 +1,5 @@
-import NodeRenderer from '@/components/NodeRenderer';
-import { demoPageNodes } from '@/pageConfigs/demoPage';
+import { redirect } from 'next/navigation';
 
 export default function Home() {
-  return (
-    <div className="min-h-screen">
-      {demoPageNodes.map((node) => (
-        <NodeRenderer key={node.id} node={node} />
-      ))}
-    </div>
-  );
+    redirect('/canvas');
 }
